@@ -1,0 +1,1210 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Diyet Programım</title>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#0a0a0a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Diyet" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #080c10;
+      --surface: #0f1419;
+      --surface2: #161d26;
+      --border: #1e2a38;
+      --accent: #00e5b0;
+      --accent2: #ff6b35;
+      --accent3: #7c5cfc;
+      --text: #e8f0f8;
+      --muted: #5a7a9a;
+      --danger: #ff4444;
+      --warn: #ffb830;
+      --good: #00e5b0;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { font-size: 16px; }
+    body {
+      font-family: 'DM Mono', monospace;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ── HEADER ── */
+    header {
+      position: sticky; top: 0; z-index: 100;
+      background: rgba(8,12,16,0.92);
+      backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--border);
+      padding: 0 20px;
+    }
+    .header-inner {
+      max-width: 480px; margin: 0 auto;
+      display: flex; align-items: center; justify-content: space-between;
+      height: 60px;
+    }
+    .logo { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 1.1rem; letter-spacing: -0.5px; }
+    .logo span { color: var(--accent); }
+    .week-badge {
+      font-size: 0.7rem; color: var(--accent);
+      border: 1px solid var(--accent); border-radius: 20px;
+      padding: 4px 12px; letter-spacing: 1px;
+    }
+
+    /* ── NAV TABS ── */
+    .nav-tabs {
+      position: sticky; top: 60px; z-index: 99;
+      background: rgba(8,12,16,0.95);
+      backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--border);
+      display: flex; overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .nav-tabs::-webkit-scrollbar { display: none; }
+    .nav-tab {
+      padding: 14px 20px; font-size: 0.72rem; letter-spacing: 1px;
+      color: var(--muted); cursor: pointer; white-space: nowrap;
+      border-bottom: 2px solid transparent; transition: all .2s;
+      font-family: 'Syne', sans-serif; font-weight: 600;
+      background: none; border-top: none; border-left: none; border-right: none;
+    }
+    .nav-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+    .nav-tab:hover:not(.active) { color: var(--text); }
+
+    /* ── MAIN ── */
+    main { max-width: 480px; margin: 0 auto; padding: 20px 16px 100px; }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; animation: fadeIn .3s ease; }
+    @keyframes fadeIn { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+
+    /* ── CARDS ── */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 16px;
+    }
+    .card-title {
+      font-family: 'Syne', sans-serif; font-weight: 700;
+      font-size: 0.8rem; letter-spacing: 1.5px; color: var(--muted);
+      margin-bottom: 16px; text-transform: uppercase;
+    }
+
+    /* ── TODAY CARD ── */
+    .today-hero {
+      background: linear-gradient(135deg, #0d1e2e 0%, #0a1520 100%);
+      border: 1px solid var(--border);
+      border-radius: 20px; padding: 24px; margin-bottom: 20px;
+      position: relative; overflow: hidden;
+    }
+    .today-hero::before {
+      content:''; position: absolute; top:-40px; right:-40px;
+      width:150px; height:150px; border-radius:50%;
+      background: radial-gradient(circle, rgba(0,229,176,0.08) 0%, transparent 70%);
+    }
+    .today-day { font-family: 'Syne', sans-serif; font-size: 2rem; font-weight: 800; line-height: 1; }
+    .today-type { color: var(--accent); font-size: 0.75rem; letter-spacing: 2px; margin-top: 4px; }
+    .today-kcal {
+      display: flex; align-items: baseline; gap: 6px; margin-top: 16px;
+    }
+    .kcal-num { font-size: 2.4rem; font-weight: 300; color: var(--accent); }
+    .kcal-label { font-size: 0.75rem; color: var(--muted); }
+    .if-badge {
+      display: inline-block; margin-top: 10px;
+      background: rgba(124,92,252,0.15); border: 1px solid rgba(124,92,252,0.4);
+      color: #9d7fff; font-size: 0.72rem; padding: 5px 14px; border-radius: 20px;
+      letter-spacing: 1px;
+    }
+
+    /* ── TIMELINE ── */
+    .timeline { position: relative; }
+    .timeline-item {
+      display: flex; gap: 16px; padding: 12px 0;
+      border-bottom: 1px solid rgba(30,42,56,0.6);
+      align-items: flex-start;
+    }
+    .timeline-item:last-child { border-bottom: none; }
+    .timeline-time {
+      font-size: 0.75rem; color: var(--accent); min-width: 52px;
+      font-weight: 500; padding-top: 2px;
+    }
+    .timeline-time.warn { color: var(--accent2); }
+    .timeline-time.pill { color: var(--accent3); }
+    .timeline-content { flex: 1; }
+    .timeline-label {
+      font-family: 'Syne', sans-serif; font-size: 0.85rem; font-weight: 600;
+    }
+    .timeline-detail { font-size: 0.75rem; color: var(--muted); margin-top: 3px; line-height: 1.5; }
+    .tag {
+      display: inline-block; font-size: 0.6rem; padding: 2px 8px; border-radius: 10px;
+      margin-top: 5px; letter-spacing: 0.8px;
+    }
+    .tag-meal { background: rgba(0,229,176,0.1); color: var(--accent); border: 1px solid rgba(0,229,176,0.2); }
+    .tag-sup  { background: rgba(124,92,252,0.1); color: #9d7fff; border: 1px solid rgba(124,92,252,0.2); }
+    .tag-sport{ background: rgba(255,107,53,0.1); color: var(--accent2); border: 1px solid rgba(255,107,53,0.2); }
+    .tag-rest { background: rgba(90,122,154,0.1); color: var(--muted); border: 1px solid rgba(90,122,154,0.2); }
+
+    /* ── WEEKLY TABLE ── */
+    .day-selector {
+      display: flex; gap: 8px; overflow-x: auto;
+      scrollbar-width: none; padding-bottom: 4px; margin-bottom: 20px;
+    }
+    .day-btn {
+      min-width: 54px; padding: 10px 6px; border-radius: 12px;
+      background: var(--surface); border: 1px solid var(--border);
+      cursor: pointer; text-align: center; transition: all .2s;
+    }
+    .day-btn.active { background: var(--accent); border-color: var(--accent); }
+    .day-btn .d-name { font-family: 'Syne', sans-serif; font-size: 0.65rem; font-weight: 700; color: var(--muted); }
+    .day-btn.active .d-name { color: var(--bg); }
+    .day-btn .d-type { font-size: 0.58rem; color: var(--muted); margin-top: 2px; }
+    .day-btn.active .d-type { color: rgba(8,12,16,0.7); }
+    .day-btn.match .d-name { color: var(--accent2); }
+    .day-btn.match.active .d-name { color: var(--bg); }
+    .day-btn.raki .d-name { color: var(--warn); }
+    .day-btn.raki.active .d-name { color: var(--bg); }
+
+    /* ── RULES TABLE ── */
+    .rules-section { margin-bottom: 20px; }
+    .rules-title {
+      font-family: 'Syne', sans-serif; font-size: 0.7rem; font-weight: 700;
+      letter-spacing: 2px; padding: 10px 16px; border-radius: 8px;
+      margin-bottom: 10px; text-transform: uppercase;
+    }
+    .must-title { background: rgba(0,229,176,0.08); color: var(--accent); }
+    .shouldnot-title { background: rgba(255,68,68,0.08); color: var(--danger); }
+    .rule-item {
+      display: flex; gap: 12px; padding: 12px 16px;
+      background: var(--surface); border-radius: 12px;
+      margin-bottom: 8px; align-items: flex-start;
+      border: 1px solid var(--border);
+    }
+    .rule-icon { font-size: 1.1rem; margin-top: 1px; flex-shrink: 0; }
+    .rule-text { font-size: 0.78rem; color: var(--text); line-height: 1.5; }
+    .rule-text strong { color: var(--accent); font-family: 'Syne', sans-serif; }
+    .rule-item.bad .rule-text strong { color: var(--danger); }
+
+    /* ── BESINLER ── */
+    .food-filter {
+      display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px;
+    }
+    .filter-btn {
+      padding: 6px 14px; border-radius: 20px; font-size: 0.7rem;
+      border: 1px solid var(--border); background: var(--surface);
+      color: var(--muted); cursor: pointer; transition: all .2s;
+      font-family: 'DM Mono', monospace;
+    }
+    .filter-btn.active { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+    .food-grid { display: grid; gap: 10px; }
+    .food-item {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 14px; padding: 16px; cursor: pointer;
+      transition: all .2s;
+    }
+    .food-item:hover { border-color: var(--accent); transform: translateY(-1px); }
+    .food-item.enemy { border-left: 3px solid var(--danger); }
+    .food-item.friend { border-left: 3px solid var(--accent); }
+    .food-item.limit  { border-left: 3px solid var(--warn); }
+    .food-name {
+      font-family: 'Syne', sans-serif; font-weight: 700; font-size: 0.9rem;
+    }
+    .food-cat { font-size: 0.65rem; color: var(--muted); margin-top: 2px; letter-spacing: 1px; }
+    .food-status {
+      display: inline-block; font-size: 0.6rem; padding: 2px 10px;
+      border-radius: 10px; margin-top: 6px;
+    }
+    .status-friend { background: rgba(0,229,176,0.12); color: var(--accent); }
+    .status-enemy  { background: rgba(255,68,68,0.12); color: var(--danger); }
+    .status-limit  { background: rgba(255,184,48,0.12); color: var(--warn); }
+    .food-detail { display: none; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
+    .food-detail.open { display: block; animation: fadeIn .2s ease; }
+    .food-detail p { font-size: 0.75rem; color: var(--muted); line-height: 1.6; margin-bottom: 6px; }
+    .food-detail p strong { color: var(--text); }
+
+    /* ── TAKVİYELER ── */
+    .supp-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 14px; margin-bottom: 12px; overflow: hidden;
+    }
+    .supp-header {
+      display: flex; align-items: center; gap: 14px;
+      padding: 16px; cursor: pointer;
+    }
+    .supp-icon {
+      width: 44px; height: 44px; border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.4rem; flex-shrink: 0;
+    }
+    .supp-name { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 0.9rem; }
+    .supp-dose { font-size: 0.72rem; color: var(--muted); margin-top: 2px; }
+    .supp-chevron { margin-left: auto; color: var(--muted); transition: transform .2s; }
+    .supp-chevron.open { transform: rotate(180deg); }
+    .supp-body { display: none; padding: 0 16px 16px; }
+    .supp-body.open { display: block; animation: fadeIn .2s; }
+    .supp-row { display: flex; gap: 8px; margin-bottom: 8px; align-items: flex-start; }
+    .supp-row-icon { font-size: 0.8rem; margin-top: 2px; }
+    .supp-row-text { font-size: 0.75rem; color: var(--muted); line-height: 1.5; }
+    .supp-row-text strong { color: var(--text); }
+    .rating-bar {
+      display: flex; gap: 4px; margin-top: 8px;
+    }
+    .star { color: var(--accent); font-size: 0.9rem; }
+    .star.off { color: var(--border); }
+
+    /* ── BİLDİRİMLER ── */
+    .notif-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 14px; padding: 18px; margin-bottom: 12px;
+      display: flex; align-items: center; gap: 14px;
+    }
+    .notif-icon { font-size: 1.6rem; }
+    .notif-info { flex: 1; }
+    .notif-name { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 0.85rem; }
+    .notif-time { font-size: 0.7rem; color: var(--accent); margin-top: 2px; }
+    .notif-msg  { font-size: 0.72rem; color: var(--muted); margin-top: 2px; }
+    .toggle {
+      width: 44px; height: 24px; border-radius: 12px;
+      background: var(--border); cursor: pointer; position: relative;
+      transition: background .2s; flex-shrink: 0;
+      border: none;
+    }
+    .toggle::after {
+      content:''; position: absolute; top:3px; left:3px;
+      width:18px; height:18px; border-radius:50%; background: #fff;
+      transition: left .2s;
+    }
+    .toggle.on { background: var(--accent); }
+    .toggle.on::after { left:23px; }
+    .notif-enable-btn {
+      width: 100%; padding: 14px; border-radius: 12px;
+      background: linear-gradient(135deg, var(--accent), #00b890);
+      color: var(--bg); font-family: 'Syne', sans-serif; font-weight: 700;
+      font-size: 0.85rem; border: none; cursor: pointer; margin-top: 8px;
+      letter-spacing: 0.5px;
+    }
+    .notif-enable-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .notif-status {
+      text-align: center; padding: 12px;
+      font-size: 0.75rem; color: var(--muted); margin-top: 4px;
+    }
+
+    /* ── PROGRESS ── */
+    .progress-week {
+      display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-bottom: 20px;
+    }
+    .week-block {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 10px; padding: 12px 6px; text-align: center; cursor: pointer;
+      transition: all .2s;
+    }
+    .week-block.done { background: rgba(0,229,176,0.08); border-color: rgba(0,229,176,0.3); }
+    .week-block.current { border-color: var(--accent); }
+    .week-block .wk { font-family:'Syne',sans-serif; font-weight:700; font-size:0.75rem; }
+    .week-block .wk-kg { font-size:0.68rem; color:var(--muted); margin-top:4px; }
+    .week-block.done .wk-kg { color: var(--accent); }
+    .progress-bar-wrap {
+      background: var(--surface2); border-radius: 8px; overflow:hidden;
+      height: 8px; margin: 16px 0;
+    }
+    .progress-bar-fill {
+      height: 100%; background: linear-gradient(90deg, var(--accent), #00b890);
+      border-radius: 8px; transition: width .6s ease;
+    }
+    .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .stat-box {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 16px;
+    }
+    .stat-label { font-size: 0.68rem; color: var(--muted); letter-spacing: 1px; }
+    .stat-val { font-family:'Syne',sans-serif; font-size:1.5rem; font-weight:800; margin-top:4px; }
+    .stat-val.green { color: var(--accent); }
+    .stat-val.orange { color: var(--accent2); }
+
+    /* ── FLOATING NOTIF DEMO ── */
+    .float-notif {
+      position: fixed; bottom: -80px; left: 50%; transform: translateX(-50%);
+      max-width: 360px; width: calc(100% - 32px);
+      background: var(--surface2); border: 1px solid var(--accent);
+      border-radius: 16px; padding: 14px 18px;
+      display: flex; align-items: center; gap: 12px;
+      box-shadow: 0 8px 40px rgba(0,229,176,0.15);
+      transition: bottom .4s cubic-bezier(.34,1.56,.64,1);
+      z-index: 200;
+    }
+    .float-notif.show { bottom: 90px; }
+    .float-notif-icon { font-size: 1.5rem; }
+    .float-notif-text { flex:1; }
+    .float-notif-title { font-family:'Syne',sans-serif; font-weight:700; font-size:0.82rem; }
+    .float-notif-msg { font-size:0.72rem; color:var(--muted); margin-top:2px; }
+    .float-close { color: var(--muted); cursor:pointer; font-size:1.1rem; }
+
+    /* ── BOTTOM NAV ── */
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      background: rgba(8,12,16,0.96); backdrop-filter: blur(20px);
+      border-top: 1px solid var(--border);
+      display: flex; justify-content: space-around; padding: 8px 0 16px;
+      z-index: 100;
+    }
+    .bn-item {
+      display: flex; flex-direction: column; align-items: center; gap: 4px;
+      cursor: pointer; padding: 6px 16px; border-radius: 12px;
+      transition: all .2s; background: none; border: none; color: var(--muted);
+    }
+    .bn-item.active { color: var(--accent); }
+    .bn-icon { font-size: 1.3rem; }
+    .bn-label { font-size: 0.55rem; letter-spacing: 1px; font-family:'Syne',sans-serif; font-weight:700; }
+
+    /* ── DIVIDER ── */
+    .divider { height: 1px; background: var(--border); margin: 20px 0; }
+
+    /* ── SECTION HEADING ── */
+    .section-h {
+      font-family: 'Syne', sans-serif; font-size: 1.1rem; font-weight: 800;
+      margin-bottom: 16px; line-height: 1.2;
+    }
+    .section-h span { color: var(--accent); }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="logo">DIYET<span>.</span>APP</div>
+    <div class="week-badge" id="weekBadge">HAFTA 1</div>
+  </div>
+</header>
+
+<div class="nav-tabs" id="navTabs">
+  <button class="nav-tab active" data-tab="bugun">BUGÜN</button>
+  <button class="nav-tab" data-tab="program">PROGRAM</button>
+  <button class="nav-tab" data-tab="kurallar">KURALLAR</button>
+  <button class="nav-tab" data-tab="besinler">BESİNLER</button>
+  <button class="nav-tab" data-tab="takviye">TAKVİYE</button>
+  <button class="nav-tab" data-tab="bildirim">BİLDİRİM</button>
+  <button class="nav-tab" data-tab="ilerleme">İLERLEME</button>
+</div>
+
+<main>
+
+  <!-- ══════════════ BUGÜN ══════════════ -->
+  <div class="tab-content active" id="tab-bugun">
+    <div class="today-hero" id="todayHero">
+      <div class="today-day" id="todayDayName">—</div>
+      <div class="today-type" id="todayType">YÜKLENİYOR</div>
+      <div class="today-kcal">
+        <div class="kcal-num" id="todayKcal">—</div>
+        <div class="kcal-label">kcal hedef</div>
+      </div>
+      <div class="if-badge" id="todayIF">—</div>
+    </div>
+    <div class="section-h">Bugünün <span>Planı</span></div>
+    <div class="card">
+      <div class="card-title">SAAT SAAT PROGRAM</div>
+      <div class="timeline" id="todayTimeline"></div>
+    </div>
+  </div>
+
+  <!-- ══════════════ PROGRAM ══════════════ -->
+  <div class="tab-content" id="tab-program">
+    <div class="section-h">Haftalık <span>Program</span></div>
+    <div class="day-selector" id="daySelectorBtns"></div>
+    <div id="dayProgramContent"></div>
+  </div>
+
+  <!-- ══════════════ KURALLAR ══════════════ -->
+  <div class="tab-content" id="tab-kurallar">
+    <div class="section-h"><span>Must</span> & Should Not</div>
+    <div class="rules-section">
+      <div class="rules-title must-title">✅ KESİNLİKLE YAP (MUST)</div>
+      <div id="mustList"></div>
+    </div>
+    <div class="rules-section">
+      <div class="rules-title shouldnot-title">❌ ASLA YAPMA (SHOULD NOT)</div>
+      <div id="shouldNotList"></div>
+    </div>
+  </div>
+
+  <!-- ══════════════ BESİNLER ══════════════ -->
+  <div class="tab-content" id="tab-besinler">
+    <div class="section-h">Besin <span>Rehberi</span></div>
+    <div class="food-filter" id="foodFilter">
+      <button class="filter-btn active" data-cat="hepsi">Hepsi</button>
+      <button class="filter-btn" data-cat="dost">✅ Dost</button>
+      <button class="filter-btn" data-cat="dusман">❌ Düşman</button>
+      <button class="filter-btn" data-cat="sinirli">⚠️ Sınırlı</button>
+    </div>
+    <div class="food-grid" id="foodGrid"></div>
+  </div>
+
+  <!-- ══════════════ TAKVİYE ══════════════ -->
+  <div class="tab-content" id="tab-takviye">
+    <div class="section-h">Takviye <span>Rehberi</span></div>
+    <div id="suppList"></div>
+  </div>
+
+  <!-- ══════════════ BİLDİRİM ══════════════ -->
+  <div class="tab-content" id="tab-bildirim">
+    <div class="section-h">Hatırlatıcı <span>Bildirimler</span></div>
+    <div class="card">
+      <div class="card-title">BİLDİRİM İZNİ</div>
+      <p style="font-size:0.78rem;color:var(--muted);margin-bottom:14px;line-height:1.6;">
+        Öğün ve takviye saatlerinde hatırlatıcı bildirim almak için izin ver.
+      </p>
+      <button class="notif-enable-btn" id="enableNotifBtn">🔔 Bildirimleri Etkinleştir</button>
+      <div class="notif-status" id="notifStatus">Bildirim durumu kontrol ediliyor...</div>
+    </div>
+    <div id="notifSchedule"></div>
+  </div>
+
+  <!-- ══════════════ İLERLEME ══════════════ -->
+  <div class="tab-content" id="tab-ilerleme">
+    <div class="section-h">5 Haftalık <span>İlerleme</span></div>
+    <div class="progress-week" id="weekBlocks"></div>
+    <div class="card">
+      <div class="card-title">TOPLAM İLERLEME</div>
+      <div style="display:flex;justify-content:space-between;font-size:0.72rem;color:var(--muted);margin-bottom:6px;">
+        <span>89 kg (Başlangıç)</span><span id="progressTarget">84 kg (Hedef)</span>
+      </div>
+      <div class="progress-bar-wrap">
+        <div class="progress-bar-fill" id="progressFill" style="width:0%"></div>
+      </div>
+      <div id="progressPct" style="text-align:center;font-size:0.75rem;color:var(--muted);margin-top:8px;">%0 tamamlandı</div>
+    </div>
+    <div class="stats-grid" id="statsGrid"></div>
+    <div class="divider"></div>
+    <div class="section-h" style="font-size:0.9rem;">Kilo <span>Girişi</span></div>
+    <div class="card">
+      <div class="card-title">BU HAFTAKİ KİLONUZ</div>
+      <div style="display:flex;gap:10px;align-items:center;">
+        <input type="number" id="weightInput" placeholder="89.0" step="0.1" min="70" max="120"
+          style="flex:1;background:var(--surface2);border:1px solid var(--border);border-radius:10px;
+          padding:12px 14px;color:var(--text);font-family:'DM Mono',monospace;font-size:1rem;" />
+        <button onclick="saveWeight()" 
+          style="background:var(--accent);color:var(--bg);border:none;padding:12px 20px;
+          border-radius:10px;font-family:'Syne',sans-serif;font-weight:700;cursor:pointer;">KAYDET</button>
+      </div>
+      <div id="weightHistory" style="margin-top:14px;"></div>
+    </div>
+  </div>
+
+</main>
+
+<!-- Bottom Nav -->
+<nav class="bottom-nav" id="bottomNav">
+  <button class="bn-item active" data-tab="bugun"><span class="bn-icon">📋</span><span class="bn-label">BUGÜN</span></button>
+  <button class="bn-item" data-tab="program"><span class="bn-icon">📅</span><span class="bn-label">PROGRAM</span></button>
+  <button class="bn-item" data-tab="besinler"><span class="bn-icon">🥗</span><span class="bn-label">BESİNLER</span></button>
+  <button class="bn-item" data-tab="takviye"><span class="bn-icon">💊</span><span class="bn-label">TAKVİYE</span></button>
+  <button class="bn-item" data-tab="bildirim"><span class="bn-icon">🔔</span><span class="bn-label">HATIRLA</span></button>
+</nav>
+
+<!-- Floating Demo Notification -->
+<div class="float-notif" id="floatNotif">
+  <div class="float-notif-icon" id="floatIcon">🍽️</div>
+  <div class="float-notif-text">
+    <div class="float-notif-title" id="floatTitle">Öğün Zamanı</div>
+    <div class="float-notif-msg" id="floatMsg">Mesaj yükleniyor...</div>
+  </div>
+  <div class="float-close" onclick="closeNotif()">✕</div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════
+// DATA
+// ═══════════════════════════════════════════════
+const DAYS = [
+  { key:'pzt', name:'Pazartesi', short:'Pzt', type:'standart', typeLabel:'STANDART GÜN', kcal:1700, if:'18:6 (14:00 - 20:00)', cls:'' },
+  { key:'sal', name:'Salı',      short:'Sal', type:'mac',      typeLabel:'MAÇ GÜNÜ ⚽',  kcal:2100, if:'16:8 (12:00 - 00:30)', cls:'match' },
+  { key:'car', name:'Çarşamba',  short:'Çar', type:'standart', typeLabel:'STANDART GÜN', kcal:1700, if:'18:6 (14:00 - 20:00)', cls:'' },
+  { key:'per', name:'Perşembe',  short:'Per', type:'kosu',     typeLabel:'KOŞU GÜNÜ 🏃', kcal:1800, if:'18:6 (14:00 - 20:00)', cls:'' },
+  { key:'cum', name:'Cuma',      short:'Cum', type:'standart', typeLabel:'STANDART GÜN', kcal:1700, if:'18:6 (14:00 - 20:00)', cls:'' },
+  { key:'cmt', name:'Cumartesi', short:'Cmt', type:'raki',     typeLabel:'RAKI-KEBAP 🥃', kcal:2300, if:'20:4 (Sadece Akşam)',  cls:'raki' },
+  { key:'paz', name:'Pazar',     short:'Paz', type:'standart', typeLabel:'STANDART GÜN', kcal:1700, if:'18:6 (14:00 - 20:00)', cls:'' },
+];
+
+const SCHEDULES = {
+  standart: [
+    { t:'08:00', cls:'',     label:'🐕 Köpek Yürüyüşü',        detail:'Aç karnına 20-30 dk — Direkt yağ yakımı başlıyor',      tags:['sport'] },
+    { t:'08:15', cls:'pill', label:'💊 Asetil L-Karnitin',      detail:'1-2 kapsül — Yağ yakımını hızlandırmak için',            tags:['sup'] },
+    { t:'09:00', cls:'rest', label:'🚫 ORUÇ',                   detail:'Sadece su / sade kahve / şekersiz çay',                  tags:['rest'] },
+    { t:'14:00', cls:'warn', label:'🍳 1. ÖĞÜN',                detail:'3 yumurtalı omlet + lor peyniri + bol yeşillik + 5 zeytin (Ekmek YOK)', tags:['meal'] },
+    { t:'14:30', cls:'pill', label:'💊 D3+K2 + C Vitamini + Kreatin', detail:'D3+K2 (2000-5000 IU) + C Vit (500-1000mg) + 5g Kreatin — Yemekle birlikte', tags:['sup'] },
+    { t:'14:30', cls:'pill', label:'💊 Magnezyum (Malat)',      detail:'Gündüz dozu — D vitamini emilimini destekler',           tags:['sup'] },
+    { t:'17:00', cls:'',     label:'🥜 Ara Atıştırma',          detail:'1 avuç çiğ badem/ceviz veya 2 kare %80 bitter çikolata', tags:['meal'] },
+    { t:'20:00', cls:'warn', label:'🍗 2. ÖĞÜN (Son Öğün)',     detail:'200g ızgara tavuk/et + büyük kase mevsim salata + 4 kaşık yoğurt', tags:['meal'] },
+    { t:'20:30', cls:'pill', label:'💊 Ocean Hepalex',          detail:'2 kapsül — Akşam yemeğiyle birlikte',                   tags:['sup'] },
+    { t:'20:00', cls:'rest', label:'🚫 PENCERE KAPANIYOR',      detail:'20:00\'den sonra ağzına bir lokma dahi koyma',           tags:['rest'] },
+    { t:'22:30', cls:'pill', label:'💊 Magnezyum Bisglisinat',  detail:'Yatmadan 1 saat önce — Uyku kalitesi ve kas gevşemesi',  tags:['sup'] },
+    { t:'23:30', cls:'rest', label:'😴 UYKU',                   detail:'Kortizol dengesi için 7-8 saat uyku şart',              tags:['rest'] },
+  ],
+  mac: [
+    { t:'08:00', cls:'',     label:'🐕 Köpek Yürüyüşü',        detail:'Aç karnına 20-30 dk',                                   tags:['sport'] },
+    { t:'08:15', cls:'pill', label:'💊 Asetil L-Karnitin',      detail:'1 kapsül — Maç günü hafif doz',                         tags:['sup'] },
+    { t:'12:00', cls:'warn', label:'🥣 1. ÖĞÜN',                detail:'3 yumurtalı menemen + 2 dilim tam buğday ekmeği + peynir (Maç için karbonhidrat!)', tags:['meal'] },
+    { t:'12:30', cls:'pill', label:'💊 D3+K2 + C Vitamini + Kreatin + Magnezyum', detail:'Tüm sabah takviyeleri yemekle birlikte', tags:['sup'] },
+    { t:'18:00', cls:'warn', label:'🍌 Maç Öncesi Öğün',        detail:'1 muz + 1 avuç kuruyemiş + sade kahve',                 tags:['meal'] },
+    { t:'20:00', cls:'warn', label:'🥩 2. ÖĞÜN',                detail:'200g ızgara et + 5 kaşık bulgur pilavı + bol salata',   tags:['meal'] },
+    { t:'20:30', cls:'pill', label:'💊 Ocean Hepalex',          detail:'2 kapsül akşam yemeğiyle',                              tags:['sup'] },
+    { t:'22:30', cls:'pill', label:'💊 Asetil L-Karnitin (Maç Öncesi)', detail:'1-2 kapsül — Zihinsel odak ve enerji için',     tags:['sup'] },
+    { t:'23:30', cls:'',     label:'⚽ FUTBOL MAÇI',            detail:'Maç süresince 1-1.5 litre su tüket',                    tags:['sport'] },
+    { t:'00:30', cls:'rest', label:'🚫 MAÇTAN SONRA YEMEK YOK', detail:'Sadece 1 şişe maden suyu + Magnezyum — Vücut yağ yakım zirvesinde!', tags:['rest'] },
+    { t:'01:00', cls:'pill', label:'💊 Magnezyum Bisglisinat',  detail:'Maç sonrası kas gevşemesi ve uyku için',                tags:['sup'] },
+    { t:'01:30', cls:'rest', label:'😴 UYKU',                   detail:'Papatya/melisa çayı içebilirsin',                       tags:['rest'] },
+  ],
+  kosu: [
+    { t:'08:00', cls:'',     label:'🐕 Köpek Yürüyüşü',        detail:'Aç karnına 20-30 dk',                                   tags:['sport'] },
+    { t:'08:15', cls:'pill', label:'💊 Asetil L-Karnitin',      detail:'1-2 kapsül — Günlük doz',                               tags:['sup'] },
+    { t:'14:00', cls:'warn', label:'🥚 1. ÖĞÜN',                detail:'2 yumurta + 1/2 avokado + domates/salatalık + 1 dilim ekmek', tags:['meal'] },
+    { t:'14:30', cls:'pill', label:'💊 D3+K2 + C Vitamini + Kreatin + Magnezyum', detail:'Yemekle birlikte tüm sabah takviyeleri', tags:['sup'] },
+    { t:'17:00', cls:'',     label:'🥛 Ara',                    detail:'Sade yoğurt + 2 tam ceviz',                             tags:['meal'] },
+    { t:'18:30', cls:'',     label:'🏃 KOŞU / YÜRÜYÜŞ',        detail:'1 saat — HIIT eklemeyi unutma: 1 dk hızlı / 2 dk yavaş', tags:['sport'] },
+    { t:'20:00', cls:'warn', label:'🥗 2. ÖĞÜN',                detail:'1 porsiyon zeytinyağlı sebze + 150g tavuk göğsü + bol salata', tags:['meal'] },
+    { t:'20:30', cls:'pill', label:'💊 Ocean Hepalex',          detail:'2 kapsül yemekle',                                      tags:['sup'] },
+    { t:'22:30', cls:'pill', label:'💊 Magnezyum Bisglisinat',  detail:'Yatmadan 1 saat önce',                                  tags:['sup'] },
+    { t:'23:30', cls:'rest', label:'😴 UYKU',                   detail:'Koşu günleri erken uyu',                                tags:['rest'] },
+  ],
+  raki: [
+    { t:'08:00', cls:'',     label:'🐕 Köpek Yürüyüşü',        detail:'Aç karnına — Bugün oruç uzun tutacaksın',               tags:['sport'] },
+    { t:'08:30', cls:'pill', label:'💊 Ocean Hepalex',          detail:'2 kapsül sabah — Alkol öncesi karaciğeri hazırla',      tags:['sup'] },
+    { t:'09:00', cls:'rest', label:'🚫 UZUN ORUÇ BAŞLIYOR',     detail:'Sadece su, sade kahve, maden suyu — Tüm gün',           tags:['rest'] },
+    { t:'18:30', cls:'',     label:'🏃 KOŞU / YÜRÜYÜŞ',        detail:'1 saat — Akşam sofrasından önce kalori aç',             tags:['sport'] },
+    { t:'20:00', cls:'warn', label:'🥃 RAKI-KEBAP SOFRASI',     detail:'Lavaşsız kebap + max 3 kadeh rakı + hafif mezeler',     tags:['meal'] },
+    { t:'',      cls:'rest', label:'📌 Meze Stratejisi',        detail:'✅ Cacık, beyaz peynir, çoban salata, közlenmiş sebze\n❌ Haydari, şakşuka, paçanga, ekmek sepeti', tags:['rest'] },
+    { t:'',      cls:'rest', label:'💧 Rakı Kuralı',            detail:'Her kadeh rakı için 2 büyük bardak su iç',              tags:['rest'] },
+    { t:'22:30', cls:'pill', label:'💊 Magnezyum Bisglisinat',  detail:'Alkol sonrası kas gevşemesi + uyku kalitesi için şart', tags:['sup'] },
+  ],
+};
+
+const MUST_RULES = [
+  { icon:'🌅', text:'<strong>Aç Karnına Yürüyüş:</strong> Sabah köpeğini gezdirirken mutlaka su dışında bir şey tüketmemiş ol. Yağ yakımı burada başlar.' },
+  { icon:'💧', text:'<strong>Bol Su:</strong> Günlük en az 3-3.5 litre su iç. Alkol aldığın gün 4.5 litreye çıkar.' },
+  { icon:'🥩', text:'<strong>Protein Odaklılık:</strong> Her ana öğünde mutlaka protein kaynağı (yumurta, et, baklagil) bulundur.' },
+  { icon:'⚽', text:'<strong>Maç Öncesi Karbonhidrat:</strong> Gece 23:30 maçı için saat 20:00 öğününde mutlaka kompleks karbonhidrat (bulgur/patates) tüket.' },
+  { icon:'🔄', text:'<strong>Ertesi Gün Telafisi:</strong> Maç veya rakı gecesinin sabahında mutlaka 30 dk köpek yürüyüşünü aç karnına yap.' },
+  { icon:'💊', text:'<strong>Kreatin:</strong> Her gün 5g bol suyla karıştırarak iç. Atlamasın.' },
+  { icon:'🛡️', text:'<strong>Rakı Günü Ocean Hepalex:</strong> Rakı içeceğin günün sabahında mutlaka al. Karaciğeri hazırla.' },
+];
+
+const SHOULDNOT_RULES = [
+  { icon:'🥤', text:'<strong>Şekerli İçecekler:</strong> Kola, meyve suyu, şekerli çay/kahve. Göbek bölgesinin 1 numaralı dostudur.' },
+  { icon:'🌙', text:'<strong>Gece Atıştırmalığı:</strong> Saat 20:00\'den sonra (Rakı günü hariç) ağzına tek bir lokma dahi koyma.' },
+  { icon:'🍞', text:'<strong>Beyaz Un:</strong> Ekmek, lavaş, makarna, börek. Direkt göbek yağı olarak depolanır.' },
+  { icon:'🥃', text:'<strong>Alkol Yanı Mezeler:</strong> Kızartmalar, paçanga böreği, şakşuka, haydari.' },
+  { icon:'🍕', text:'<strong>Maç Sonrası Gece Yemeği:</strong> "Çok koştum, bir dürümü hak ettim" diyerek yenilme. Vücut o an yağ yakım zirvesinde.' },
+  { icon:'🧃', text:'<strong>Taze Sıkılmış Meyve Suyu:</strong> Lifi ayrılmış meyve şekeri (fruktoz) direkt karaciğere gider ve göbek yağına dönüşür.' },
+  { icon:'😴', text:'<strong>Yetersiz Uyku:</strong> Uyku, kortizol hormonu üzerinden doğrudan göbek yağını etkiler. 7-8 saat şart.' },
+  { icon:'🛒', text:'<strong>Açken Alışveriş:</strong> Alışverişe mutlaka karnın tokken çık. Abur cubur sepete sızar.' },
+];
+
+const FOODS = [
+  // DOSTLAR
+  { name:'Yumurta', cat:'Protein', status:'dost', statusLabel:'✅ DOST',
+    benefit:'Tartışmasız en iyi protein kaynağı. Sarısındaki kolin karaciğer yağlanmasını azaltır.',
+    harm:'Aşırı tüketimde kolesterol takibi önerilebilir (günde 3-4 sorun değil).',
+    use:'Sabah öğününde omlet veya menemen şeklinde tüket.' },
+  { name:'Avokado', cat:'Yağ / Vitamin', status:'dost', statusLabel:'✅ DOST',
+    benefit:'Sağlıklı yağ deposu. 18 saatlik açlık sonrası kan şekerini zıplatmadan uzun süre tok tutar.',
+    harm:'Yüksek kalorili — günde 1/2 avokado yeterli.',
+    use:'1. öğünde yumurtanın yanında.' },
+  { name:'Süzme Yoğurt', cat:'Süt Ürünü / Protein', status:'dost', statusLabel:'✅ DOST',
+    benefit:'Normal yoğurttan fazla protein içerir. Kas kütlesini korur.',
+    harm:'Meyveli versiyonları şeker bombası — sade alınmalı.',
+    use:'Akşam öğününde cacık veya yanında.' },
+  { name:'Çiğ Ceviz / Badem', cat:'Kuruyemiş', status:'dost', statusLabel:'✅ DOST',
+    benefit:'Magnezyum içeriğiyle gece kramplarını önler. Sağlıklı yağ ve protein kaynağı.',
+    harm:'Kavrulmuş/tuzlu olanlar değerini kaybeder. Porsiyon kontrolü şart (avuç içi kadar).',
+    use:'Ara atıştırma olarak — kavrulmamış ve tuzlanmamış.' },
+  { name:'Roka / Maydanoz / Ispanak', cat:'Sebze', status:'dost', statusLabel:'✅ DOST',
+    benefit:'Kalorisi yok denecek kadar az ama mikrobesin deposu. Demir, C vitamini kaynağı.',
+    harm:'Yok denecek kadar az.',
+    use:'Tüm öğünlere bol bol ekle.' },
+  { name:'Izgara Tavuk / Hindi', cat:'Protein', status:'dost', statusLabel:'✅ DOST',
+    benefit:'Düşük yağlı, yüksek proteinli. Kas kütlesini korur ve oruç sonrası en iyi toparlanma öğünüdür.',
+    harm:'Paneli veya kızarmış olmamalı.',
+    use:'Akşam ana öğününde 200g.' },
+  { name:'Bulgur / Yulaf', cat:'Karbonhidrat', status:'dost', statusLabel:'✅ DOST',
+    benefit:'Kompleks karbonhidrat. Maç günleri enerji için mükemmel. Lif içeriği yüksek.',
+    harm:'Maç günleri ve koşu günleri dışında porsiyonu kısıtla.',
+    use:'Salı (maç) ve Perşembe (koşu) günleri akşam öğünüde 4-5 kaşık.' },
+  { name:'Elma Sirkesi', cat:'Diğer', status:'dost', statusLabel:'✅ DOST',
+    benefit:'Öğünlerden 15 dk önce suya ekleyip içmek o öğündeki karbonhidratın yağa dönüşümünü %30\'a kadar engeller.',
+    harm:'Dişleri korumak için su ile seyrelt.',
+    use:'1 tatlı kaşığı + 1 bardak su — öğünden 15 dk önce.' },
+  { name:'%80+ Bitter Çikolata', cat:'Atıştırmalık', status:'dost', statusLabel:'✅ DOST',
+    benefit:'Tatlı krizlerini önler. Antioksidan kaynağı. Magnezyum içerir.',
+    harm:'2 kareden fazlası şeker miktarını artırır.',
+    use:'Tatlı krizi geldiğinde max 2 kare.' },
+  // SINIRLI
+  { name:'Kavun', cat:'Meyve', status:'sinirli', statusLabel:'⚠️ SINIRLI',
+    benefit:'Rakı masasında iyi bir meyve tercihi. Hidrasyon sağlar.',
+    harm:'Çok şekerli. 2-3 dilimden fazlası göbek yağına katkıda bulunur.',
+    use:'Rakı gecesi max 2-3 dilim.' },
+  { name:'Beyaz Peynir', cat:'Süt Ürünü', status:'sinirli', statusLabel:'⚠️ SINIRLI',
+    benefit:'İyi protein ve yağ kaynağı. Tokluk sağlar. Rakı mezesi olarak iyidir.',
+    harm:'Sodyum (tuz) içeriği yüksek. Bol su ile dengele.',
+    use:'Meze veya kahvaltıda — porsiyon kontrolüyle.' },
+  { name:'Yeşil Elma / Çilek', cat:'Meyve', status:'sinirli', statusLabel:'⚠️ SINIRLI',
+    benefit:'Düşük glisemik indeks. Lif kaynağı.',
+    harm:'Meyveyi bizzat ye, suyu içme. Kurutulmuş versiyonu kesinlikle tüketme.',
+    use:'Günde 1 porsiyon, araöğün olarak.' },
+  // DÜŞMANLAR
+  { name:'Lavaş / Pide / Beyaz Ekmek', cat:'Karbonhidrat', status:'dusman', statusLabel:'❌ DÜŞMAN',
+    benefit:'Yok.',
+    harm:'1 tam lavaş = 3-4 dilim beyaz ekmeğe eşdeğer karbonhidrat. Neredeyse hiç lif yok. Göbek yağının ana kaynağı.',
+    use:'Kesinlikle tüketme. Kebap yanında kesinlikle yeme.' },
+  { name:'Meyve Suları (Taze dahil)', cat:'İçecek', status:'dusman', statusLabel:'❌ DÜŞMAN',
+    benefit:'Vitamin içerir ama...',
+    harm:'Lifi ayrılmış meyve şekeri direkt karaciğere gider ve göbek yağına dönüşür. "Taze sıkılmış" bile olsa zararlı.',
+    use:'İçme. Meyveyi bizzat çiğneyerek tüket.' },
+  { name:'Granola / Mısır Gevrekleri', cat:'Karbonhidrat', status:'dusman', statusLabel:'❌ DÜŞMAN',
+    benefit:'"Fit" paketlerde görünür ama...',
+    harm:'Bal, pekmez veya gizli şekerle dolu. Kan şekerini hızla zıplatır, 1 saat sonra acıktırır.',
+    use:'Sakın alma.' },
+  { name:'Diyet / Zero İçecekler', cat:'İçecek', status:'dusman', statusLabel:'❌ DÜŞMAN',
+    benefit:'Kalorisi sıfır.',
+    harm:'Yapay tatlandırıcılar beynine "şeker geliyor" sinyali gönderir, insülin salgılatır ve göbek yağı yakımını durdurur.',
+    use:'İçme. Su, sade maden suyu, sade kahve/çay iç.' },
+  { name:'Haydari / Şakşuka / Paçanga', cat:'Rakı Mezesi', status:'dusman', statusLabel:'❌ DÜŞMAN',
+    benefit:'Lezzetli görünür ama...',
+    harm:'Haydari içinde tereyağı/margarin var. Şakşuka derin yağda kızartılmış trans yağ deposu. Paçanga böreği kalori bombası.',
+    use:'Rakı masasında kesinlikle dokunma.' },
+  { name:'Meyveli Yoğurtlar', cat:'Süt Ürünü', status:'dusman', statusLabel:'❌ DÜŞMAN',
+    benefit:'Yoğurt bazı iyi ama...',
+    harm:'Marketlerdeki paketli meyveli yoğurtlar birer şeker bombası. 1 paket = 4-5 küp şeker.',
+    use:'Sade yoğurt al, kendine taze meyve ekle.' },
+];
+
+const SUPPLEMENTS = [
+  {
+    name: 'Magnezyum Bisglisinat / Sitrat',
+    icon: '🧲', color: 'rgba(0,229,176,0.1)',
+    dose: 'Gece: 300-400mg yatmadan 1 saat önce | Gündüz: 14:00 öğünüyle',
+    stars: 5,
+    rows: [
+      { icon:'✅', text:'<strong>Neden?</strong> Kas fonksiyonu, protein sentezi ve alkolün atılmasında kritik. Gece maçlarından sonra kramp önler.' },
+      { icon:'🌙', text:'<strong>Uyku Etkisi:</strong> Kortizol hormonunu dengeler → Göbek bölgesindeki yağlanma azalır.' },
+      { icon:'⚠️', text:'<strong>Form Seçimi:</strong> Bisglisinat = uyku için. Malat = enerji/gündüz için. Sitrat = aç karnına mide hassasiyeti yapabilir.' },
+      { icon:'🚫', text:'<strong>Karaciğer:</strong> Karaciğeri kesinlikle zorlamaz. Aksine alkolün karaciğerdeki oksidatif hasarını azaltır.' },
+    ]
+  },
+  {
+    name: 'Kreatin Monohidrat',
+    icon: '💪', color: 'rgba(255,107,53,0.1)',
+    dose: 'Günde 5g — Her gün, yemekle veya suyla (maç olsa da olmasa da)',
+    stars: 4,
+    rows: [
+      { icon:'✅', text:'<strong>Neden?</strong> "Skinny fat" yapıda kilo verirken vücudun sarkmasını önler. Kasları hacimli tutar.' },
+      { icon:'⚽', text:'<strong>Maç Performansı:</strong> Futboldaki patlayıcı güç (sprint) kapasitesini artırır.' },
+      { icon:'🧠', text:'<strong>Bonus:</strong> Beyin fonksiyonlarını destekler, 36 yaşından sonra önemli.' },
+      { icon:'🚫', text:'<strong>Karaciğer:</strong> Karaciğeri zorlamaz. Kan tahlilinde kreatinin hafif yüksek çıkabilir ama bu normal.' },
+      { icon:'💧', text:'<strong>Önemli:</strong> Kreatin kullanırken su tüketimini günlük 3.5-4 litreye sabitle.' },
+    ]
+  },
+  {
+    name: 'D3 + K2 Vitamini',
+    icon: '☀️', color: 'rgba(255,184,48,0.1)',
+    dose: '2000-5000 IU D3 + 100mcg K2 — 14:00 öğünüyle (yağlı öğünde)',
+    stars: 4,
+    rows: [
+      { icon:'✅', text:'<strong>Neden?</strong> D vitamini eksikliği → insülin direnci + düşük testosteron → göbek yağları gitmiyor.' },
+      { icon:'🦴', text:'<strong>K2 ile Birlikte:</strong> Kalsiyumun damarlarda değil kemiklerde birikmesini sağlar.' },
+      { icon:'📋', text:'<strong>Öneri:</strong> Kan tahliliyle D vitamini seviyeni ölçtür. Düşükse doktor önerisiyle dozu artır.' },
+      { icon:'🚫', text:'<strong>Karaciğer:</strong> Normal dozda sıkıntı yok. Aksine karaciğer yağlanmasını azaltmada yardımcı.' },
+    ]
+  },
+  {
+    name: 'C Vitamini',
+    icon: '🍊', color: 'rgba(255,107,53,0.08)',
+    dose: '500-1000mg — 14:00 öğünüyle birlikte',
+    stars: 3,
+    rows: [
+      { icon:'✅', text:'<strong>Neden?</strong> Haftalık rakı ve ağır maçlar oksidatif stres yaratır. C vitamini bunu dengeler.' },
+      { icon:'💎', text:'<strong>Kolajen:</strong> Kilo kaybı sırasında cildin sarkmaması için kolajen sentezini destekler.' },
+      { icon:'🛡️', text:'<strong>Bağışıklık:</strong> Yoğun spor dönemlerinde bağışıklığı korur.' },
+      { icon:'🚫', text:'<strong>Karaciğer:</strong> Glutatyon üretimini destekler — karaciğerin temizlik işçisi.' },
+    ]
+  },
+  {
+    name: 'Omega-3 (Balık Yağı)',
+    icon: '🐟', color: 'rgba(124,92,252,0.1)',
+    dose: '1-2g EPA+DHA — Akşam yemeğiyle',
+    stars: 3,
+    rows: [
+      { icon:'✅', text:'<strong>Neden?</strong> Alkol ve ağır spor sonrası eklem ve damar yangısını (enflamasyonu) söndürür.' },
+      { icon:'🎯', text:'<strong>İnsülin:</strong> İnsülin duyarlılığını artırarak göbek yağlarının yakılmasına dolaylı destek olur.' },
+      { icon:'❤️', text:'<strong>Kalp:</strong> Kalp sağlığını destekler — rakı alışkanlığı olan biri için önemli.' },
+      { icon:'🚫', text:'<strong>Karaciğer:</strong> Karaciğer yağlanmasını azaltır. Kesinlikle zorlamaz.' },
+    ]
+  },
+  {
+    name: 'Asetil L-Karnitin (ALCAR)',
+    icon: '⚡', color: 'rgba(0,229,176,0.08)',
+    dose: 'Sabah: 1-2 kapsül aç karnına | Maç günü: 1 kapsül maçtan 1 saat önce ek',
+    stars: 4,
+    rows: [
+      { icon:'✅', text:'<strong>Neden?</strong> Yağ asitlerini mitokondrilere taşır → Yağları direkt enerji olarak kullanır.' },
+      { icon:'🔥', text:'<strong>Oruç ile Sinerji:</strong> Aç karnında alındığında yağ yakım verimini maksimize eder.' },
+      { icon:'🧠', text:'<strong>Beyin:</strong> Zihinsel odaklanma ve enerji — özellikle gece maçları öncesi değerli.' },
+      { icon:'⚠️', text:'<strong>Dikkat:</strong> Akşam 18:00\'den sonra alma (maç günü hariç) — uykusuzluk yapabilir.' },
+      { icon:'🚫', text:'<strong>Karaciğer:</strong> Zorlamaz. Karaciğerdeki yağları alıp enerjiye dönüştürdüğü için karaciğerin sevdiği takviye.' },
+    ]
+  },
+  {
+    name: 'Ocean Hepalex',
+    icon: '🌿', color: 'rgba(0,229,176,0.06)',
+    dose: '2 kapsül — Akşam yemeğiyle. Rakı günleri sabah da al.',
+    stars: 5,
+    rows: [
+      { icon:'✅', text:'<strong>İçerik:</strong> Devedikeni (Silibinin), Enginar, Karahindiba, Kolin, Glutatyon, Alfa Lipoik Asit, E Vitamini.' },
+      { icon:'🛡️', text:'<strong>Rakı Koruma:</strong> Alkolün karaciğer üzerindeki oksidatif hasarını sınırlar. Rakı gecesi öncesi AL.' },
+      { icon:'🔥', text:'<strong>Yağ Yakımı:</strong> Kolin sayesinde karaciğerden yağların taşınmasını sağlar. "Yağlı karaciğer" riskini azaltır.' },
+      { icon:'🔄', text:'<strong>Detoks:</strong> Safra akışını artırarak toksinlerin atılmasına yardımcı olur.' },
+      { icon:'🚫', text:'<strong>Karaciğer:</strong> Zorlamaz — tam tersi, karaciğeri korur ve destekler.' },
+    ]
+  },
+];
+
+const NOTIFICATIONS = [
+  { icon:'🌅', name:'Köpek Yürüyüşü', time:'07:45', msg:'Aç karnına yürüyüş zamanı! Gıda yok, sadece su/kahve.' },
+  { icon:'💊', name:'Asetil L-Karnitin', time:'08:15', msg:'Yürüyüş sonrası — 1-2 kapsül al.' },
+  { icon:'🍳', name:'1. Öğün', time:'13:45', msg:'Oruç bitiyor! 3 yumurtalı omlet hazırlanıyor.' },
+  { icon:'💊', name:'Sabah Takviyeleri', time:'14:30', msg:'D3+K2, C Vitamini, Kreatin ve Magnezyum yemekle birlikte.' },
+  { icon:'🥜', name:'Ara Atıştırma', time:'17:00', msg:'1 avuç çiğ badem/ceviz — Porsiyon kontrolü!' },
+  { icon:'🍗', name:'2. Öğün (Son Öğün)', time:'19:45', msg:'Son öğün zamanı! Izgara protein + salata.' },
+  { icon:'💊', name:'Ocean Hepalex', time:'20:30', msg:'Akşam yemeğiyle birlikte 2 kapsül.' },
+  { icon:'💊', name:'Magnezyum', time:'22:30', msg:'Yatmadan önce magnezyum — uyku kalitesi için.' },
+  { icon:'🚫', name:'Pencere Kapanıyor', time:'20:00', msg:'UYARI: Artık yemek yok! 20:00\'den sonra sıvı hariç hiçbir şey.' },
+];
+
+// ═══════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════
+let currentTab = 'bugun';
+let selectedDay = 0;
+let notificationsEnabled = false;
+let weights = JSON.parse(localStorage.getItem('weights') || '[]');
+let startDate = localStorage.getItem('startDate') || null;
+
+// ═══════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════
+document.addEventListener('DOMContentLoaded', () => {
+  if (!startDate) {
+    startDate = new Date().toISOString().split('T')[0];
+    localStorage.setItem('startDate', startDate);
+  }
+  initTabs();
+  initToday();
+  initProgram();
+  initRules();
+  initFoods();
+  initSupplements();
+  initNotifications();
+  initProgress();
+  checkNotifPermission();
+  scheduleAutoReminders();
+});
+
+// ═══════════════════════════════════════════════
+// TABS
+// ═══════════════════════════════════════════════
+function initTabs() {
+  document.querySelectorAll('[data-tab]').forEach(el => {
+    el.addEventListener('click', () => switchTab(el.dataset.tab));
+  });
+}
+function switchTab(tab) {
+  currentTab = tab;
+  document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+  document.querySelectorAll('[data-tab]').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll(`[data-tab="${tab}"]`).forEach(b => b.classList.add('active'));
+  const content = document.getElementById('tab-' + tab);
+  if (content) content.classList.add('active');
+}
+
+// ═══════════════════════════════════════════════
+// TODAY
+// ═══════════════════════════════════════════════
+function initToday() {
+  const now = new Date();
+  const jsDay = now.getDay(); // 0=Sun,1=Mon,...,6=Sat
+  const dayMap = [6,0,1,2,3,4,5]; // Sunday->6(Pazar), Mon->0(Pzt)
+  const dayIdx = dayMap[jsDay];
+  const day = DAYS[dayIdx];
+
+  document.getElementById('todayDayName').textContent = day.name.toUpperCase();
+  document.getElementById('todayType').textContent = day.typeLabel;
+  document.getElementById('todayKcal').textContent = day.kcal.toLocaleString();
+  document.getElementById('todayIF').textContent = '⏱ ' + day.if;
+
+  renderTimeline('todayTimeline', day.type);
+
+  // Week badge
+  const start = new Date(startDate);
+  const diff = Math.floor((now - start) / (7*24*60*60*1000));
+  const week = Math.min(diff + 1, 5);
+  document.getElementById('weekBadge').textContent = 'HAFTA ' + week;
+
+  // highlight current day in program
+  selectedDay = dayIdx;
+}
+
+function renderTimeline(containerId, dayType) {
+  const container = document.getElementById(containerId);
+  if (!container) return;
+  const schedule = SCHEDULES[dayType] || SCHEDULES.standart;
+  container.innerHTML = schedule.map(item => `
+    <div class="timeline-item">
+      <div class="timeline-time ${item.cls}">${item.t}</div>
+      <div class="timeline-content">
+        <div class="timeline-label">${item.label}</div>
+        <div class="timeline-detail">${item.detail.replace(/\n/g, '<br>')}</div>
+        <div>${(item.tags||[]).map(t => `<span class="tag tag-${t}">${tagLabel(t)}</span>`).join(' ')}</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function tagLabel(t) {
+  return { meal:'ÖĞÜN', sup:'TAKVİYE', sport:'AKTİVİTE', rest:'NOT' }[t] || t;
+}
+
+// ═══════════════════════════════════════════════
+// PROGRAM
+// ═══════════════════════════════════════════════
+function initProgram() {
+  const btns = document.getElementById('daySelectorBtns');
+  btns.innerHTML = DAYS.map((d, i) => `
+    <div class="day-btn ${d.cls} ${i===selectedDay?'active':''}" onclick="selectDay(${i})">
+      <div class="d-name">${d.short.toUpperCase()}</div>
+      <div class="d-type">${d.kcal} kcal</div>
+    </div>
+  `).join('');
+  renderDayProgram(selectedDay);
+}
+
+function selectDay(idx) {
+  selectedDay = idx;
+  document.querySelectorAll('.day-btn').forEach((b,i) => {
+    b.classList.toggle('active', i===idx);
+  });
+  renderDayProgram(idx);
+}
+
+function renderDayProgram(idx) {
+  const day = DAYS[idx];
+  const content = document.getElementById('dayProgramContent');
+  content.innerHTML = `
+    <div class="card">
+      <div class="card-title">${day.name.toUpperCase()} — ${day.typeLabel}</div>
+      <div style="display:flex;gap:16px;margin-bottom:16px;flex-wrap:wrap;">
+        <div><span style="color:var(--muted);font-size:0.7rem;">HEDEF KALORİ</span><br><span style="font-family:'Syne',sans-serif;font-size:1.4rem;font-weight:800;color:var(--accent);">${day.kcal}</span> <span style="color:var(--muted);font-size:0.72rem;">kcal</span></div>
+        <div><span style="color:var(--muted);font-size:0.7rem;">ORUÇ DÜZENİ</span><br><span style="font-family:'Syne',sans-serif;font-size:0.9rem;font-weight:700;">${day.if}</span></div>
+      </div>
+      <div class="timeline" id="progTimeline"></div>
+    </div>
+  `;
+  renderTimeline('progTimeline', day.type);
+}
+
+// ═══════════════════════════════════════════════
+// RULES
+// ═══════════════════════════════════════════════
+function initRules() {
+  document.getElementById('mustList').innerHTML = MUST_RULES.map(r => `
+    <div class="rule-item">
+      <div class="rule-icon">${r.icon}</div>
+      <div class="rule-text">${r.text}</div>
+    </div>
+  `).join('');
+  document.getElementById('shouldNotList').innerHTML = SHOULDNOT_RULES.map(r => `
+    <div class="rule-item bad">
+      <div class="rule-icon">${r.icon}</div>
+      <div class="rule-text bad">${r.text}</div>
+    </div>
+  `).join('');
+}
+
+// ═══════════════════════════════════════════════
+// FOODS
+// ═══════════════════════════════════════════════
+function initFoods() {
+  renderFoods('hepsi');
+  document.querySelectorAll('.filter-btn').forEach(b => {
+    b.addEventListener('click', () => {
+      document.querySelectorAll('.filter-btn').forEach(x => x.classList.remove('active'));
+      b.classList.add('active');
+      renderFoods(b.dataset.cat);
+    });
+  });
+}
+
+function renderFoods(cat) {
+  const filtered = cat === 'hepsi' ? FOODS :
+    cat === 'dost' ? FOODS.filter(f=>f.status==='dost') :
+    cat === 'dusman' ? FOODS.filter(f=>f.status==='dusman') :
+    FOODS.filter(f=>f.status==='sinirli');
+  document.getElementById('foodGrid').innerHTML = filtered.map((f,i) => `
+    <div class="food-item ${f.status==='dost'?'friend':f.status==='dusman'?'enemy':'limit'}" onclick="toggleFood(this)">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+        <div>
+          <div class="food-name">${f.name}</div>
+          <div class="food-cat">${f.cat.toUpperCase()}</div>
+          <span class="food-status status-${f.status==='dost'?'friend':f.status==='dusman'?'enemy':'limit'}">${f.statusLabel}</span>
+        </div>
+        <div style="color:var(--muted);margin-top:4px;">▼</div>
+      </div>
+      <div class="food-detail">
+        <p><strong>✅ Faydası:</strong> ${f.benefit}</p>
+        <p><strong>⚠️ Zararı/Dikkat:</strong> ${f.harm}</p>
+        <p><strong>📌 Kullanım:</strong> ${f.use}</p>
+      </div>
+    </div>
+  `).join('');
+}
+
+function toggleFood(el) {
+  const detail = el.querySelector('.food-detail');
+  detail.classList.toggle('open');
+  const arrow = el.querySelector('div[style*="margin-top:4px"]');
+  if (arrow) arrow.textContent = detail.classList.contains('open') ? '▲' : '▼';
+}
+
+// ═══════════════════════════════════════════════
+// SUPPLEMENTS
+// ═══════════════════════════════════════════════
+function initSupplements() {
+  document.getElementById('suppList').innerHTML = SUPPLEMENTS.map((s, i) => `
+    <div class="supp-card">
+      <div class="supp-header" onclick="toggleSupp(${i})">
+        <div class="supp-icon" style="background:${s.color}">${s.icon}</div>
+        <div style="flex:1">
+          <div class="supp-name">${s.name}</div>
+          <div class="supp-dose">${s.dose}</div>
+          <div class="rating-bar">
+            ${[1,2,3,4,5].map(n=>`<span class="star${n>s.stars?' off':''}"">★</span>`).join('')}
+          </div>
+        </div>
+        <div class="supp-chevron" id="chev-${i}">▼</div>
+      </div>
+      <div class="supp-body" id="suppBody-${i}">
+        ${s.rows.map(r=>`
+          <div class="supp-row">
+            <div class="supp-row-icon">${r.icon}</div>
+            <div class="supp-row-text">${r.text}</div>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+  `).join('');
+}
+
+function toggleSupp(i) {
+  const body = document.getElementById('suppBody-' + i);
+  const chev = document.getElementById('chev-' + i);
+  body.classList.toggle('open');
+  chev.classList.toggle('open');
+}
+
+// ═══════════════════════════════════════════════
+// NOTIFICATIONS
+// ═══════════════════════════════════════════════
+function initNotifications() {
+  const schedule = document.getElementById('notifSchedule');
+  schedule.innerHTML = `
+    <div style="font-family:'Syne',sans-serif;font-size:0.8rem;font-weight:700;color:var(--muted);margin-bottom:12px;letter-spacing:1px;">GÜNLÜK HATIRLATICILR</div>
+    ${NOTIFICATIONS.map((n,i) => `
+      <div class="notif-card">
+        <div class="notif-icon">${n.icon}</div>
+        <div class="notif-info">
+          <div class="notif-name">${n.name}</div>
+          <div class="notif-time">${n.time}</div>
+          <div class="notif-msg">${n.msg}</div>
+        </div>
+        <button class="toggle" id="tog-${i}" onclick="toggleNotif(${i}, this)"></button>
+      </div>
+    `).join('')}
+  `;
+  // Load saved states
+  const saved = JSON.parse(localStorage.getItem('notifToggles') || '{}');
+  NOTIFICATIONS.forEach((n,i) => {
+    if (saved[i]) document.getElementById('tog-'+i).classList.add('on');
+  });
+}
+
+function toggleNotif(idx, btn) {
+  btn.classList.toggle('on');
+  const saved = JSON.parse(localStorage.getItem('notifToggles') || '{}');
+  saved[idx] = btn.classList.contains('on');
+  localStorage.setItem('notifToggles', JSON.stringify(saved));
+}
+
+async function checkNotifPermission() {
+  const btn = document.getElementById('enableNotifBtn');
+  const status = document.getElementById('notifStatus');
+  if (!('Notification' in window)) {
+    status.textContent = '⚠️ Bu tarayıcı bildirimleri desteklemiyor.';
+    btn.disabled = true; return;
+  }
+  if (Notification.permission === 'granted') {
+    notificationsEnabled = true;
+    btn.textContent = '✅ Bildirimler Aktif';
+    btn.disabled = true;
+    status.textContent = 'Bildirimler etkin. Hatırlatıcılar çalışıyor.';
+  } else if (Notification.permission === 'denied') {
+    btn.disabled = true;
+    status.textContent = '❌ Bildirim izni reddedildi. Tarayıcı ayarlarından izin verin.';
+  } else {
+    btn.onclick = requestNotifPermission;
+    status.textContent = 'Bildirim izni bekleniyor.';
+  }
+}
+
+async function requestNotifPermission() {
+  const perm = await Notification.requestPermission();
+  checkNotifPermission();
+  if (perm === 'granted') {
+    showFloatNotif('🎉', 'Bildirimler Aktif!', 'Öğün ve takviye saatlerinde hatırlatıcı alacaksın.');
+  }
+}
+
+function scheduleAutoReminders() {
+  // Check every minute if it's time for a notification
+  setInterval(() => {
+    if (Notification.permission !== 'granted') return;
+    const saved = JSON.parse(localStorage.getItem('notifToggles') || '{}');
+    const now = new Date();
+    const hhmm = now.getHours().toString().padStart(2,'0') + ':' + now.getMinutes().toString().padStart(2,'0');
+    NOTIFICATIONS.forEach((n, i) => {
+      if (saved[i] && n.time === hhmm) {
+        const lastFired = localStorage.getItem('lastFired_' + i + '_' + hhmm);
+        const today = now.toDateString();
+        if (lastFired !== today) {
+          new Notification('🥗 Diyet Programı — ' + n.name, {
+            body: n.msg,
+            icon: '/icon-192.png'
+          });
+          localStorage.setItem('lastFired_' + i + '_' + hhmm, today);
+          showFloatNotif(n.icon, n.name, n.msg);
+        }
+      }
+    });
+  }, 30000);
+}
+
+function showFloatNotif(icon, title, msg) {
+  document.getElementById('floatIcon').textContent = icon;
+  document.getElementById('floatTitle').textContent = title;
+  document.getElementById('floatMsg').textContent = msg;
+  const el = document.getElementById('floatNotif');
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 5000);
+}
+function closeNotif() { document.getElementById('floatNotif').classList.remove('show'); }
+
+// ═══════════════════════════════════════════════
+// PROGRESS
+// ═══════════════════════════════════════════════
+function initProgress() {
+  const weekBlocksEl = document.getElementById('weekBlocks');
+  const weekData = JSON.parse(localStorage.getItem('weekData') || '{}');
+  weekBlocksEl.innerHTML = [1,2,3,4,5].map(w => `
+    <div class="week-block ${weekData[w]?'done':''} ${getCurrentWeek()===w?'current':''}" onclick="markWeek(${w})">
+      <div class="wk">H${w}</div>
+      <div class="wk-kg">${weekData[w] ? weekData[w]+'kg' : '—'}</div>
+    </div>
+  `).join('');
+  updateProgressBar();
+  renderStats();
+  renderWeightHistory();
+}
+
+function getCurrentWeek() {
+  const start = new Date(startDate);
+  const now = new Date();
+  const diff = Math.floor((now - start) / (7*24*60*60*1000));
+  return Math.min(diff + 1, 5);
+}
+
+function updateProgressBar() {
+  const weekData = JSON.parse(localStorage.getItem('weekData') || '{}');
+  const startWeight = 89;
+  const targetWeight = 84;
+  const latestWeight = weights.length > 0 ? weights[weights.length-1].w : startWeight;
+  const lost = startWeight - latestWeight;
+  const total = startWeight - targetWeight;
+  const pct = Math.min(Math.max((lost/total)*100, 0), 100);
+  document.getElementById('progressFill').style.width = pct + '%';
+  document.getElementById('progressPct').textContent = '%' + Math.round(pct) + ' tamamlandı (' + lost.toFixed(1) + ' kg verildi)';
+}
+
+function renderStats() {
+  const startWeight = 89;
+  const latestWeight = weights.length > 0 ? weights[weights.length-1].w : startWeight;
+  const lost = startWeight - latestWeight;
+  const remaining = Math.max(0, (startWeight - 5) - latestWeight);
+  document.getElementById('statsGrid').innerHTML = `
+    <div class="stat-box"><div class="stat-label">MEVCUT KİLO</div><div class="stat-val orange">${latestWeight} kg</div></div>
+    <div class="stat-box"><div class="stat-label">VERİLEN KİLO</div><div class="stat-val green">${lost>0?'-':''}${lost.toFixed(1)} kg</div></div>
+    <div class="stat-box"><div class="stat-label">HEDEF</div><div class="stat-val">84 kg</div></div>
+    <div class="stat-box"><div class="stat-label">KALAN</div><div class="stat-val">${remaining.toFixed(1)} kg</div></div>
+  `;
+}
+
+function saveWeight() {
+  const val = parseFloat(document.getElementById('weightInput').value);
+  if (isNaN(val) || val < 60 || val > 150) return;
+  const week = getCurrentWeek();
+  const entry = { w: val, date: new Date().toLocaleDateString('tr-TR'), week };
+  weights.push(entry);
+  localStorage.setItem('weights', JSON.stringify(weights));
+  // Save to weekData
+  const weekData = JSON.parse(localStorage.getItem('weekData') || '{}');
+  weekData[week] = val;
+  localStorage.setItem('weekData', JSON.stringify(weekData));
+  document.getElementById('weightInput').value = '';
+  initProgress();
+  showFloatNotif('⚖️', 'Kilo Kaydedildi', val + ' kg — Hafta ' + week);
+}
+
+function renderWeightHistory() {
+  const el = document.getElementById('weightHistory');
+  if (weights.length === 0) { el.innerHTML = ''; return; }
+  el.innerHTML = '<div style="font-size:0.7rem;color:var(--muted);margin-bottom:8px;letter-spacing:1px;">GEÇMİŞ</div>' +
+    weights.slice().reverse().slice(0,5).map(w =>
+      `<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);font-size:0.78rem;">
+        <span>${w.date} — Hafta ${w.week}</span>
+        <span style="color:var(--accent);font-weight:600;">${w.w} kg</span>
+      </div>`
+    ).join('');
+}
+
+function markWeek(w) {
+  const wt = prompt(`Hafta ${w} kilo girişi (kg):`, '');
+  if (!wt) return;
+  const val = parseFloat(wt);
+  if (isNaN(val)) return;
+  const weekData = JSON.parse(localStorage.getItem('weekData') || '{}');
+  weekData[w] = val;
+  localStorage.setItem('weekData', JSON.stringify(weekData));
+  initProgress();
+}
+
+// Register Service Worker for PWA
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(()=>{});
+  });
+}
+</script>
+</body>
+</html>
